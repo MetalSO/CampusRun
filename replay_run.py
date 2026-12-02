@@ -108,7 +108,7 @@ class Config:
         return config
 
 
-def load_requests(path):
+def load_requests(path, *, offline_preview=False):
     """Validate only the fixed artifact's structure; never extract, filter or repair it."""
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -131,7 +131,10 @@ def load_requests(path):
             isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, str) for x in pair)
             for pair in template["headers"]), "请求头格式错误")
         check(type(template["source_item"]) is int and template["source_item"] > 0, "缺少XML来源编号")
-        check(template["original_response"]["kind"] == "historical_reference", "历史响应标记缺失")
+        if "original_response" in template or not offline_preview:
+            response = template.get("original_response")
+            check(isinstance(response, dict) and response.get("kind") == "historical_reference",
+                  f"请求 #{index} 缺少有效的历史响应标记")
         if index <= 2 or index == len(requests):
             check(template["offset_seconds"] is None, "前后检查不应进入跑步调度时间线")
             check(template["phase"] == ("preflight" if index <= 2 else "after"), "阶段错误")
@@ -536,12 +539,14 @@ def preview(document, history=False, summary_only=False):
     print("删除清单：" + json.dumps(document["removed_requests"], ensure_ascii=False), flush=True)
     if summary_only:
         return
+    if history and not any("original_response" in row for row in document["requests"]):
+        print("此样本未保存历史响应。")
     for template in document["requests"]:
         print(f"\n[TEMPLATE #{template['id']} XML#{template['source_item']}] "
               f"{template['phase']} offset={template['offset_seconds']}")
         print(json.dumps({key: template[key] for key in ("method", "path", "headers", "query", "body")},
                          ensure_ascii=False, indent=2))
-        if history:
+        if history and "original_response" in template:
             print("[HISTORICAL REFERENCE：原始响应，不是本次运行结果]")
             print(json.dumps(template["original_response"], ensure_ascii=False, indent=2))
 
@@ -560,8 +565,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     logger, client, progress = None, None, Progress()
     try:
-        document = load_requests(args.requests)
-        if not (args.execute or args.probe or args.compare_http):
+        offline_preview = not (args.execute or args.probe or args.compare_http)
+        document = load_requests(args.requests, offline_preview=offline_preview)
+        if offline_preview:
             preview(document, args.history, args.summary)
             return 0
         check(not args.history and not args.summary, "--history/--summary仅用于离线预览")
