@@ -41,4 +41,5 @@ cp .\replay_config.example.json .\replay_config.json
 
 如果这个项目对你有帮助，欢迎自愿打赏，支持后续维护。
 
-<!-- 打赏入口：在这里添加赞助链接或收款码图片。 -->
+![微信支付](images/a0de1e04bb91c32b6f5957b555e64bc1.jpg)
+![支付宝支付](images/7d7c42417c5f3a2b4cde01bdb9c81f42.jpg)
