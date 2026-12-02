@@ -16,28 +16,23 @@ python -m venv .venv
 首次配置时，将示例复制到与 `replay_run.py` 同一目录下的 `replay_config.json`。已有该文件时，直接编辑即可。
 
 ```powershell
-if (-not (Test-Path .\replay_config.json)) {
-    Copy-Item .\replay_config.example.json .\replay_config.json
-}
+cp .\replay_config.example.json .\replay_config.json
 ```
 
-在 Bash 中，首次复制可用 `cp -n replay_config.example.json replay_config.json`。
+在 Bash 中，首次复制可用 `cp  replay_config.example.json replay_config.json`。
 
-打开 **`replay_config.json`**，找到顶层字段 `"token": ""`，把自己的 Token 填进双引号，例如 `"token": "在这里替换为你的 Token"`。保留原行末尾的逗号和其他配置项。脚本在需要凭据时默认读取这个文件。`replay_config.json` 已由 Git 忽略，仓库中的 `replay_config.example.json` 保持空值。
+打开 **`replay_config.json`**，找到顶层字段 `"token": ""`，把自己的 Token 填进双引号，例如 `"token": "在这里替换为你的 Token"`。保留原行末尾的逗号和其他配置项。脚本在需要凭据时默认读取这个文件。
 
 ## 查看请求记录
 
-以下命令只读取本地文件，可跳过 Token 配置。
+以下命令会连接服务，请先配置 Token。离线查看摘要可使用 `--summary`。
 
 ```powershell
-# 查看请求数量、轨迹条数和记录时长
-.\.venv\Scripts\python.exe replay_run.py --summary
+#实际开始跑步记录、上传轨迹并提交结束
+.\.venv\Scripts\python.exe .\replay_run.py --execute
 
-# 按顺序查看每条请求的字段和时间偏移
-.\.venv\Scripts\python.exe replay_run.py
-
-# 查看另一个同格式文件的摘要
-.\.venv\Scripts\python.exe replay_run.py --requests "D:\Samples\replay_requests.json" --summary
+#只查询当前用户信息
+.\.venv\Scripts\python.exe .\replay_run.py --probe
 ```
 
 默认文件路径相对于脚本目录。`--requests` 可接受绝对路径，或相对于当前工作目录的路径。

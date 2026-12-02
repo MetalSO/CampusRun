@@ -108,7 +108,7 @@ class Config:
         return config
 
 
-def load_requests(path, *, offline_preview=False):
+def load_requests(path):
     """Validate only the fixed artifact's structure; never extract, filter or repair it."""
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -131,10 +131,6 @@ def load_requests(path, *, offline_preview=False):
             isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, str) for x in pair)
             for pair in template["headers"]), "请求头格式错误")
         check(type(template["source_item"]) is int and template["source_item"] > 0, "缺少XML来源编号")
-        if not offline_preview:
-            response = template.get("original_response")
-            check(isinstance(response, dict) and response.get("kind") == "historical_reference",
-                  f"请求 #{index} 缺少有效的历史响应标记")
         if index <= 2 or index == len(requests):
             check(template["offset_seconds"] is None, "前后检查不应进入跑步调度时间线")
             check(template["phase"] == ("preflight" if index <= 2 else "after"), "阶段错误")
@@ -560,7 +556,7 @@ def main(argv=None):
     logger, client, progress = None, None, Progress()
     try:
         offline_preview = not (args.execute or args.probe or args.compare_http)
-        document = load_requests(args.requests, offline_preview=offline_preview)
+        document = load_requests(args.requests)
         if offline_preview:
             preview(document, summary_only=args.summary)
             return 0
@@ -568,8 +564,7 @@ def main(argv=None):
         default_config = ROOT / "replay_config.json"
         config = Config.load(args.config or (default_config if default_config.exists() else None))
         config.token = config.token.strip() or os.environ.get("CAMPUS_RUN_TOKEN", "").strip()
-        if not config.token:
-            config.token = input("请输入当前账号Token（明文）：").strip()
+        check(config.token, f"请在 {args.config or default_config} 的 token 字段填写当前账号 Token 并保存")
         check(config.token and "\r" not in config.token and "\n" not in config.token, "Token为空或含换行")
         logger = RunLogger(args.log_dir)
         logger.message(f"固定文件：{args.requests.resolve()}\n服务地址：{config.base_url}\n"
