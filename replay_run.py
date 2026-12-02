@@ -1,4 +1,4 @@
-"""Replay fixed JSON request templates. XML is used only by extract_requests.py."""
+"""Read fixed JSON request templates."""
 from __future__ import annotations
 
 import argparse
@@ -113,7 +113,7 @@ def load_requests(path, *, offline_preview=False):
     try:
         document = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
-        raise ReplayError(f"固定请求文件不存在：{path}；请先单独运行 extract_requests.py") from None
+        raise ReplayError(f"固定请求文件不存在：{path}，请检查 --requests 指定的路径") from None
     check(document.get("format_version") == 1, "不支持的固定文件版本")
     requests = document["requests"]
     check(isinstance(requests, list) and len(requests) >= 5, "请求列表不完整")
@@ -131,7 +131,7 @@ def load_requests(path, *, offline_preview=False):
             isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, str) for x in pair)
             for pair in template["headers"]), "请求头格式错误")
         check(type(template["source_item"]) is int and template["source_item"] > 0, "缺少XML来源编号")
-        if "original_response" in template or not offline_preview:
+        if not offline_preview:
             response = template.get("original_response")
             check(isinstance(response, dict) and response.get("kind") == "historical_reference",
                   f"请求 #{index} 缺少有效的历史响应标记")
@@ -533,22 +533,17 @@ def compare_http(document, config, logger, sample_count=3):
     return reports
 
 
-def preview(document, history=False, summary_only=False):
+def preview(document, summary_only=False):
     print("离线预览：以下为固定模板，尚未发送。", flush=True)
     print(json.dumps(document["summary"], ensure_ascii=False, indent=2), flush=True)
     print("删除清单：" + json.dumps(document["removed_requests"], ensure_ascii=False), flush=True)
     if summary_only:
         return
-    if history and not any("original_response" in row for row in document["requests"]):
-        print("此样本未保存历史响应。")
     for template in document["requests"]:
         print(f"\n[TEMPLATE #{template['id']} XML#{template['source_item']}] "
               f"{template['phase']} offset={template['offset_seconds']}")
         print(json.dumps({key: template[key] for key in ("method", "path", "headers", "query", "body")},
                          ensure_ascii=False, indent=2))
-        if history and "original_response" in template:
-            print("[HISTORICAL REFERENCE：原始响应，不是本次运行结果]")
-            print(json.dumps(template["original_response"], ensure_ascii=False, indent=2))
 
 
 def main(argv=None):
@@ -559,7 +554,6 @@ def main(argv=None):
     mode.add_argument("--execute", action="store_true", help="实际重放完整流程；默认离线预览")
     mode.add_argument("--probe", action="store_true", help="仅请求get/user/info排查连通性，不开始跑步")
     mode.add_argument("--compare-http", action="store_true", help="只读对比HTTP/1.1与HTTP/2，各查询用户信息3次")
-    parser.add_argument("--history", action="store_true", help="离线预览中显示原始响应")
     parser.add_argument("--summary", action="store_true", help="离线仅显示数量与清理摘要")
     parser.add_argument("--log-dir", type=Path, default=ROOT / "replay_logs")
     args = parser.parse_args(argv)
@@ -568,9 +562,9 @@ def main(argv=None):
         offline_preview = not (args.execute or args.probe or args.compare_http)
         document = load_requests(args.requests, offline_preview=offline_preview)
         if offline_preview:
-            preview(document, args.history, args.summary)
+            preview(document, summary_only=args.summary)
             return 0
-        check(not args.history and not args.summary, "--history/--summary仅用于离线预览")
+        check(not args.summary, "--summary 仅用于离线预览")
         default_config = ROOT / "replay_config.json"
         config = Config.load(args.config or (default_config if default_config.exists() else None))
         config.token = config.token.strip() or os.environ.get("CAMPUS_RUN_TOKEN", "").strip()

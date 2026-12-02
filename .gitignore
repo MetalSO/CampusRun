@@ -38,3 +38,7 @@ project.private.config.json
 
 # Local development tests
 /tests/
+
+# Local developer utilities
+/extract_requests.py
+/tools/check-startup.ps1

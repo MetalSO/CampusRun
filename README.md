@@ -1,41 +1,23 @@
 # CampusRun · 翻转任务跑自动化脚本
 
-CampusRun 是一组面向「翻转任务跑」的 Python 自动化脚本。它可以从已有的校园跑抓包中提取请求，按时间顺序离线查看一次跑步的记录。脚本也包含联网执行模式，可以将已有轨迹提交为一条新的跑步记录。直接运行脚本时默认进入离线预览。
+`data/replay_requests.json` 保存了一次翻转任务跑的 186 条请求记录，包括请求顺序、参数和相对开始时间。直接运行 `replay_run.py` 会在终端显示这些记录。仓库附带的文件可用于本地查看。
 
-## 项目文件
+## 使用方法
 
-| 文件 | 用途 |
-| --- | --- |
-| `extract_requests.py` | 读取 XML 抓包，整理请求、相对时间和历史响应，输出 JSON 文件。 |
-| `replay_run.py` | 读取请求文件，展示摘要或逐条预览，管理重放流程和运行日志。 |
-| `replay_config.example.json` | 展示配置结构，包括连接超时和 HTTP 设置。 |
-| `requirements.txt` | 声明 Python 依赖及版本。 |
-| `data/replay_requests.json` | 随仓库提供的离线样本，包含摘要和 186 条请求，历史响应已移除。 |
+在项目根目录打开 PowerShell。查看请求只需要 Python，无需安装额外依赖或填写 Token。
 
-## 离线使用说明
+```powershell
+# 查看请求数量、轨迹条数和记录时长
+python replay_run.py --summary
 
-在项目根目录打开 PowerShell。离线预览使用 Python 标准库，无需安装网络依赖，也无需填写账号或 Token。
+# 按顺序查看每条请求的字段和时间偏移
+python replay_run.py
 
-1. 确认当前目录包含 `replay_run.py` 和 `data/replay_requests.json`。下面两条命令会自动读取这个样本。
-2. 先查看摘要，核对请求数量以及提取阶段移除了哪些记录。
+# 查看另一个同格式文件的摘要
+python replay_run.py --requests "D:\Samples\replay_requests.json" --summary
+```
 
-   ```powershell
-   python replay_run.py --summary
-   ```
-
-3. 查看每条请求的顺序、相对时间和内容。
-
-   ```powershell
-   python replay_run.py
-   ```
-
-4. 要同时查看旧样本中保存的历史响应，添加 `--history`。对随仓库提供的样本使用此参数时，会提示「此样本未保存历史响应」并继续显示请求。下面的命令也展示了怎样指定其他位置的样本，请把路径替换为自己的文件路径。
-
-   ```powershell
-   python replay_run.py --requests "D:\Samples\replay_requests.json" --history
-   ```
-
-以上命令均在本机读取文件。输出首行会显示「离线预览」，历史响应来自 JSON 中的记录。若提示「固定请求文件不存在」，请检查文件路径。预览可能显示身份和位置数据，分享输出前请先脱敏。
+默认文件路径相对于脚本目录。`--requests` 可接受绝对路径，或相对于当前工作目录的路径。
 
 ## 支持与打赏
 
