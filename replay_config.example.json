@@ -1,0 +1,13 @@
+{
+  "base_url": "https://mp.schoopia.com",
+  "mp_code": "FZJY",
+  "proxy_url": null,
+  "token": "",
+  "expected_user_id": null,
+  "connect_timeout": 5,
+  "read_timeout": 30,
+  "write_timeout": 10,
+  "pool_timeout": 5,
+  "keepalive_expiry": 30,
+  "http2": true
+}

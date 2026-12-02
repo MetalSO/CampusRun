@@ -1,0 +1,40 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+replay_config*.json
+!replay_config.example.json
+project.private.config.json
+*.key
+*.pem
+
+# Captures, extracted requests, and run output
+/data/
+/replay_logs/
+/replay_requests.json
+/*.xml
+*.har
+*.pcap
+*.pcapng
+*.log
+
+# Unpacked third-party clients and local tooling
+/package/
+/module/
+/tools/android/
+/tools/wechat-config/
+/*.0
+
+# Internal analysis and planning documents
+/docs/
+/prd.md
+/implementation-plan.md
+
+# Local development tests
+/tests/
